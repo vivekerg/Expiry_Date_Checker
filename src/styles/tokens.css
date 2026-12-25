@@ -1,0 +1,65 @@
+:root {
+  /* Palette: Fresh Market Pantry (warm sunlit off-white + crisp botanical ink) */
+  --bg-canvas: #f7f6f2;
+  --bg-surface: #ffffff;
+  --bg-surface-muted: #f0eee8;
+  --bg-surface-hover: #f5f4ef;
+  --bg-glass: rgba(247, 246, 242, 0.88);
+
+  --ink-primary: #1a2420;
+  --ink-secondary: #4e5b55;
+  --ink-muted: #76837d;
+  --ink-inverse: #ffffff;
+
+  --border-subtle: #e5e3dc;
+  --border-strong: #cfccc2;
+
+  /* Primary Brand */
+  --brand: #157a4f;
+  --brand-hover: #10633f;
+  --brand-soft: #e6f5ed;
+  --brand-soft-border: #bde4ce;
+
+  /* High-Contrast Urgency Colors */
+  --fresh-ink: #116b45;
+  --fresh-bg: #e7f6ee;
+  --fresh-border: #b8e3cc;
+
+  --soon-ink: #9a4a06;
+  --soon-bg: #fef3dc;
+  --soon-border: #f3d293;
+
+  --critical-ink: #b91c1c;
+  --critical-bg: #feecec;
+  --critical-border: #f6bcbc;
+
+  --expired-ink: #991b1b;
+  --expired-bg: #fbe2e2;
+  --expired-border: #efa7a7;
+
+  --archived-ink: #57635e;
+  --archived-bg: #efefeb;
+  --archived-border: #d8d8d0;
+
+  /* Typography */
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radii */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  /* Shadows */
+  --shadow-xs: 0 1px 2px rgba(20, 32, 26, 0.04);
+  --shadow-sm: 0 2px 8px rgba(20, 32, 26, 0.05), 0 1px 2px rgba(20, 32, 26, 0.03);
+  --shadow-md: 0 10px 30px rgba(20, 32, 26, 0.09), 0 2px 8px rgba(20, 32, 26, 0.04);
+  --shadow-lg: 0 20px 48px rgba(20, 32, 26, 0.14);
+
+  /* Layout */
+  --container-max: 1220px;
+  --header-height: 68px;
+  --bottom-nav-height: 68px;
+}
