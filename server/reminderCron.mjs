@@ -1,9 +1,9 @@
 /**
  * Cron-compatible reminder evaluator matching the client-side deduplication contract.
- * Run directly via: `node ./server/reminderCron.mjs` or invoke via POST /api/cron/check-reminders.
+ * Uses MongoDB when MONGODB_URI is set, otherwise server/data.json.
+ * Run directly via: `npm run cron` or invoke via POST /api/cron/check-reminders.
  */
-import fs from 'node:fs';
-import path from 'node:path';
+import { createServerStore } from './db.mjs';
 
 function localDateKey(d = new Date()) {
   const y = d.getFullYear();
@@ -75,7 +75,10 @@ export function evaluateServerReminders(db, now = new Date()) {
       expiryDate: product.expiryDate,
       offsetDays: threshold,
       daysRemainingAtTrigger: days,
-      title: days === 0 ? `Expires today: ${product.name}` : `${threshold}-day reminder: ${product.name}`,
+      title:
+        days === 0
+          ? `Expires today: ${product.name}`
+          : `${threshold}-day reminder: ${product.name}`,
       message: `${product.name} expires in ${days} day(s).`,
       urgency: days <= 1 ? 'critical' : 'soon',
       triggeredAt: now.toISOString(),
@@ -89,15 +92,18 @@ export function evaluateServerReminders(db, now = new Date()) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const dataFile = path.resolve(process.env.DATA_FILE || './server/data.json');
-  if (!fs.existsSync(dataFile)) {
-    console.log('No server/data.json found; skipping cron evaluation.');
-    process.exit(0);
+  const store = await createServerStore();
+  try {
+    const [products, notifications, settings] = await Promise.all([
+      store.getProducts(),
+      store.getNotifications(),
+      store.getSettings(),
+    ]);
+    const snapshot = { products, notifications, settings };
+    const added = evaluateServerReminders(snapshot);
+    const inserted = added.length > 0 ? await store.insertNotificationsDeduped(added) : 0;
+    console.log(`Cron evaluated reminders (${store.kind}): ${inserted} new alert(s).`);
+  } finally {
+    await store.close();
   }
-  const db = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
-  const added = evaluateServerReminders(db);
-  if (added.length > 0) {
-    fs.writeFileSync(dataFile, JSON.stringify(db, null, 2), 'utf8');
-  }
-  console.log(`Cron evaluated reminders: ${added.length} new alert(s).`);
 }

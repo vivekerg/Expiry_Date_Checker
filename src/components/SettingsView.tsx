@@ -17,6 +17,7 @@ import {
   type DateFormatOption,
 } from '../types/product';
 import type { BrowserPermissionState } from '../services/notificationService';
+import { API_URL_OVERRIDE_KEY } from '../services/storageRepository';
 import { normalizeReminderOffsets } from '../utils/reminderEngine';
 
 interface SettingsViewProps {
@@ -57,7 +58,25 @@ export function SettingsView({
   onRequestClearAll,
 }: SettingsViewProps) {
   const [customDay, setCustomDay] = useState('');
+  const [apiUrlDraft, setApiUrlDraft] = useState(() => {
+    try {
+      return localStorage.getItem(API_URL_OVERRIDE_KEY) ?? '';
+    } catch {
+      return '';
+    }
+  });
   const importRef = useRef<HTMLInputElement | null>(null);
+
+  const saveApiUrlAndReload = () => {
+    try {
+      const trimmed = apiUrlDraft.trim();
+      if (trimmed) localStorage.setItem(API_URL_OVERRIDE_KEY, trimmed);
+      else localStorage.removeItem(API_URL_OVERRIDE_KEY);
+      window.location.reload();
+    } catch {
+      // Ignore storage error in restricted contexts
+    }
+  };
 
   const toggleDefaultOffset = (day: number) => {
     const next = settings.defaultReminderOffsets.includes(day)
@@ -372,6 +391,34 @@ export function SettingsView({
               Active backend: <strong>{storageLabel}</strong> ({storageKind}) · {productCount}{' '}
               stored product{productCount === 1 ? '' : 's'}
             </p>
+          </div>
+        </div>
+
+        <div className="setting-row">
+          <div className="setting-row-info">
+            <div className="setting-row-label">MongoDB API Server URL</div>
+            <div className="setting-row-sub">
+              Leave blank for offline IndexedDB storage. On Android emulator use{' '}
+              <code>http://10.0.2.2:3001</code>, or enter your deployed HTTPS API URL.
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <input
+              id="api-url-input"
+              type="url"
+              className="input mono"
+              style={{ width: 240 }}
+              placeholder="http://10.0.2.2:3001"
+              value={apiUrlDraft}
+              onChange={(e) => setApiUrlDraft(e.target.value)}
+            />
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={saveApiUrlAndReload}
+            >
+              Save &amp; Reconnect
+            </button>
           </div>
         </div>
 

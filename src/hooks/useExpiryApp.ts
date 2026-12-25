@@ -23,11 +23,13 @@ import {
 } from '../utils/reminderEngine';
 import { toLocalDateKey } from '../utils/dateUtils';
 import {
+  checkNotificationPermissionAsync,
   dispatchBrowserNotifications,
   getNotificationPermissionState,
   registerServiceWorkerIfSupported,
   requestBrowserNotificationPermission,
   sendTestBrowserNotification,
+  syncNativeScheduledReminders,
   type BrowserPermissionState,
 } from '../services/notificationService';
 import { buildSampleProducts } from '../services/sampleData';
@@ -147,21 +149,24 @@ export function useExpiryApp() {
         setStorageLabel(repo.label);
         setStorageKind(repo.kind);
 
-        const [loadedProducts, loadedNotifications, loadedSettings] = await Promise.all([
+        const [loadedProducts, loadedNotifications, loadedSettings, perm] = await Promise.all([
           repo.getProducts(),
           repo.getNotifications(),
           repo.getSettings(),
+          checkNotificationPermissionAsync(),
         ]);
         if (!active) return;
 
         setProducts(loadedProducts);
         setNotifications(loadedNotifications);
         setSettings(loadedSettings);
+        setPermissionState(perm);
         productsRef.current = loadedProducts;
         notificationsRef.current = loadedNotifications;
         settingsRef.current = loadedSettings;
 
         await runReminderCheck(loadedProducts, loadedNotifications, loadedSettings, true);
+        void syncNativeScheduledReminders(loadedProducts, loadedSettings);
       } catch (err) {
         console.error('Initialization failed:', err);
         pushToast('Failed to load local storage data.', 'error');
@@ -174,6 +179,12 @@ export function useExpiryApp() {
       active = false;
     };
   }, [pushToast, runReminderCheck]);
+
+  // Keep native Android scheduled notifications synced whenever inventory or alert settings change
+  useEffect(() => {
+    if (loading) return;
+    void syncNativeScheduledReminders(products, settings);
+  }, [loading, products, settings]);
 
   // Periodic background reminder evaluation while tab is open (every 60s)
   useEffect(() => {

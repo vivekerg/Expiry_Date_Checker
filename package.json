@@ -11,15 +11,23 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "server": "node ./server/index.mjs",
-    "cron": "node ./server/reminderCron.mjs"
+    "cron": "node ./server/reminderCron.mjs",
+    "mongo:up": "docker compose up -d mongo",
+    "android:sync": "npm run build && npx cap sync android",
+    "android:open": "npx cap open android"
   },
   "dependencies": {
+    "@capacitor/core": "^8.7.2",
+    "@capacitor/local-notifications": "^8.3.2",
     "lucide-react": "^1.96.0",
+    "mongoose": "^9.13.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/cli": "^8.7.2",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

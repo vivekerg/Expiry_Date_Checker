@@ -12,19 +12,43 @@ npm run dev
 
 Open the local URL printed by Vite (default `http://localhost:5173`). On first launch, click **Load Sample Market Items** to immediately seed 10 studio-photographed items spanning every expiry status (`expired`, `today`, `1d`, `3d`, `5d`, `7d`, `fresh`, and `consumed`).
 
-### Optional Companion API Server
-Run the zero-dependency companion REST API (saves to `server/data.json` and `server/uploads/` in dev; ships with a production Postgres schema in `server/schema.sql`):
+### MongoDB Backend (Atlas or Local Docker)
 
+The companion REST API (`server/index.mjs`) uses **Mongoose + MongoDB** whenever `MONGODB_URI` is set, with unique index deduplication on `dedupeKey` (`server/models.mjs`). If `MONGODB_URI` is left blank, it falls back cleanly to `server/data.json` for zero-config dev testing.
+
+**Option A — Local MongoDB via Docker Compose:**
 ```bash
 cp .env.example .env
-# Set VITE_STORAGE_MODE=api in .env, then run:
-npm run server
+npm run mongo:up            # starts mongo:7 on mongodb://127.0.0.1:27017
+MONGODB_URI=mongodb://127.0.0.1:27017 npm run server
 ```
 
-Run the cron-compatible reminder evaluator manually or via crontab:
+**Option B — MongoDB Atlas (Cloud):**
+1. Create a free cluster in MongoDB Atlas and copy your `mongodb+srv://...` connection string.
+2. Run:
+   ```bash
+   MONGODB_URI="mongodb+srv://<user>:<password>@<cluster>.mongodb.net" MONGODB_DB_NAME=expiry_date_checker npm run server
+   ```
+3. To connect the web frontend directly on startup, set `VITE_STORAGE_MODE=api` and `VITE_API_BASE_URL=http://localhost:3001` in `.env`. On Android, you can also enter your backend URL live under **Settings → MongoDB API Server URL** (`http://10.0.2.2:3001` for the Android emulator, or your deployed HTTPS URL for a physical phone).
 
+Run the cron-compatible reminder evaluator manually or via crontab:
 ```bash
-npm run cron
+MONGODB_URI="mongodb://127.0.0.1:27017" npm run cron
+```
+
+### Android App (Capacitor) & Debug APK via GitHub Actions
+
+This repo includes a pre-configured Capacitor 8 Android project (`android/`) with native **`@capacitor/local-notifications`** scheduling (`7d`, `3d`, `1d`, `0d` alerts at 09:00 local time, even when the app is closed), custom notification icon (`ic_stat_expiry`), and offline-first IndexedDB storage.
+
+**Build the Debug APK automatically on GitHub Actions:**
+1. Every push to `main` (or manual run under **Actions → Build Android Debug APK → Run workflow**) builds `app-debug.apk`.
+2. Download the **`ExpiryDateChecker-debug-apk`** artifact from the workflow run and install it on your Android device.
+3. Optional: pass an `api_base_url` input when triggering manually to bake a MongoDB API URL directly into the APK.
+
+**Sync locally after web changes:**
+```bash
+npm run android:sync        # runs npm run build && npx cap sync android
+npm run android:open        # opens android/ in Android Studio
 ```
 
 ### Run Unit Tests & Build

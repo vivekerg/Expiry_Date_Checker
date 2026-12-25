@@ -217,7 +217,7 @@ class LocalStorageRepository implements ExpiryRepository {
 
 class RestApiRepository implements ExpiryRepository {
   readonly kind = 'api' as const;
-  readonly label = 'REST API Backend';
+  label = 'REST API Backend';
   private baseUrl: string;
 
   constructor(baseUrl: string) {
@@ -236,6 +236,15 @@ class RestApiRepository implements ExpiryRepository {
       throw new Error(`API ${res.status}: ${await res.text()}`);
     }
     return (await res.json()) as T;
+  }
+
+  async checkHealth(): Promise<void> {
+    const data = await this.request<{ ok: boolean; backend?: string }>('/api/health');
+    if (data.backend === 'mongodb') {
+      this.label = 'MongoDB REST API';
+    } else if (data.backend === 'json-fallback') {
+      this.label = 'REST API (JSON Fallback)';
+    }
   }
 
   async getProducts(): Promise<Product[]> {
@@ -292,18 +301,27 @@ class RestApiRepository implements ExpiryRepository {
   }
 }
 
+export const API_URL_OVERRIDE_KEY = 'edc_api_base_url';
+
 /**
- * Factory that picks REST API mode when VITE_STORAGE_MODE=api,
- * otherwise uses IndexedDB with seamless fallback to LocalStorage.
+ * Factory that picks MongoDB REST API mode when VITE_STORAGE_MODE=api or a user
+ * sets a custom API URL in Settings, otherwise uses IndexedDB (offline-ready) with
+ * seamless fallback to LocalStorage.
  */
 export async function createExpiryRepository(): Promise<ExpiryRepository> {
   const mode = import.meta.env.VITE_STORAGE_MODE;
-  const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
+  let savedOverride = '';
+  try {
+    savedOverride = localStorage.getItem(API_URL_OVERRIDE_KEY)?.trim() ?? '';
+  } catch {
+    savedOverride = '';
+  }
+  const apiBase = savedOverride || import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
 
-  if (mode === 'api') {
+  if (mode === 'api' || savedOverride) {
     try {
       const apiRepo = new RestApiRepository(apiBase);
-      await apiRepo.getSettings();
+      await apiRepo.checkHealth();
       return apiRepo;
     } catch (err) {
       console.warn('[Storage] API unreachable, falling back to IndexedDB:', err);
