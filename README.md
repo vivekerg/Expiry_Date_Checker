@@ -10,7 +10,7 @@ npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite (default `http://localhost:5173`). On first launch, click **Load Sample Market Items** to immediately seed 10 studio-photographed items spanning every expiry status (`expired`, `today`, `1d`, `3d`, `5d`, `7d`, `fresh`, and `consumed`).
+Open the local URL printed by Vite (default `http://localhost:5173`). The development server is also exposed to devices on the same Wi-Fi network. Use `http://<PC_LAN_IP>:5173` on your phone. On first launch, click **Load Sample Market Items** to immediately seed 10 studio-photographed items spanning every expiry status (`expired`, `today`, `1d`, `3d`, `5d`, `7d`, `fresh`, and `consumed`).
 
 ### MongoDB Backend (Atlas or Local Docker)
 
